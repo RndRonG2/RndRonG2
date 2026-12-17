@@ -4,86 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CyberFrame Studio — RndRonG 2027</title>
-
-  <!-- Inline COI Service Worker for SharedArrayBuffer on localhost / HTTPS -->
-  <script>
-    (function () {
-      window.__COI_STATUS__ = "checking";
-
-      const isSecureOrLocal =
-        window.isSecureContext ||
-        location.hostname === "localhost" ||
-        location.hostname === "127.0.0.1";
-
-      if (window.crossOriginIsolated) {
-        window.__COI_STATUS__ = "active";
-        return;
-      }
-
-      if (!("serviceWorker" in navigator) || !isSecureOrLocal) {
-        window.__COI_STATUS__ = "unavailable";
-        return;
-      }
-
-      const swCode = `
-        self.addEventListener("install", () => self.skipWaiting());
-        self.addEventListener("activate", (event) => {
-          event.waitUntil(self.clients.claim());
-        });
-        self.addEventListener("fetch", (event) => {
-          const req = event.request;
-          if (req.cache === "only-if-cached" && req.mode !== "same-origin") {
-            return;
-          }
-          event.respondWith(
-            fetch(req)
-              .then((response) => {
-                if (!response || response.status === 0 || response.type === "opaque") {
-                  return response;
-                }
-                const headers = new Headers(response.headers);
-                headers.set("Cross-Origin-Opener-Policy", "same-origin");
-                headers.set("Cross-Origin-Embedder-Policy", "require-corp");
-                return new Response(response.body, {
-                  status: response.status,
-                  statusText: response.statusText,
-                  headers
-                });
-              })
-              .catch(() => fetch(req))
-          );
-        });
-      `;
-
-      const blob = new Blob([swCode], { type: "application/javascript" });
-      const swUrl = URL.createObjectURL(blob);
-
-      navigator.serviceWorker
-        .register(swUrl, { scope: "./" })
-        .then((registration) => {
-          URL.revokeObjectURL(swUrl);
-          if (registration.active && !navigator.serviceWorker.controller) {
-            window.__COI_STATUS__ = "reloading";
-            sessionStorage.setItem("cyberframe_coi_reloaded", "1");
-            location.reload();
-            return;
-          }
-          navigator.serviceWorker.addEventListener("controllerchange", () => {
-            if (!sessionStorage.getItem("cyberframe_coi_reloaded")) {
-              sessionStorage.setItem("cyberframe_coi_reloaded", "1");
-              window.__COI_STATUS__ = "reloading";
-              location.reload();
-            }
-          });
-          window.__COI_STATUS__ = navigator.serviceWorker.controller ? "registered" : "pending";
-        })
-        .catch(() => {
-          URL.revokeObjectURL(swUrl);
-          window.__COI_STATUS__ = "blocked";
-        });
-    })();
-  </script>
-
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -136,7 +56,6 @@
 </head>
 <body class="antialiased selection:bg-cybercyan selection:text-slate-950">
   <div class="max-w-5xl mx-auto px-4 py-8">
-    <!-- Header -->
     <header class="glass-panel neon-border-cyan rounded-2xl p-6 mb-6 flex flex-wrap items-center justify-between gap-4">
       <div>
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-cybercyan/15 text-cybercyan border border-cybercyan/30 mb-2">
@@ -152,25 +71,20 @@
         </p>
       </div>
 
-      <div id="modeBadge" class="px-4 py-2.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-medium">
-        កំពុងពិនិត្យ SharedArrayBuffer...
+      <div id="modeBadge" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold">
+        កំពុងពិនិត្យ...
       </div>
     </header>
 
-    <!-- COI Status Notice -->
-    <div id="coiBanner" class="glass-panel rounded-2xl p-4 mb-6 border-l-4 border-l-cybercyan text-xs sm:text-sm text-slate-200">
-      កំពុងត្រួតពិនិត្យ COI Service Worker សម្រាប់ browser isolation...
-    </div>
+    <div id="envBanner" class="glass-panel rounded-2xl p-4 mb-6 border-l-4 text-xs sm:text-sm"></div>
 
-    <!-- Main Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <!-- Left: Upload + Presets -->
       <section class="lg:col-span-5 glass-panel rounded-2xl p-5 space-y-5">
         <div>
           <h2 class="text-base font-bold text-white mb-3">01. ជ្រើសរើសវីដេអូដើម</h2>
           <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-600 hover:border-cybercyan rounded-xl p-6 cursor-pointer transition bg-slate-900/50 text-center">
             <span class="text-sm font-semibold text-cybercyan">ចុចដើម្បីជ្រើសរើស .MOV / .MP4</span>
-            <span class="text-xs text-slate-400 mt-1">គាំទ្រវីដេអូទូទៅសម្រាប់ Preview &amp; Export</span>
+            <span class="text-xs text-slate-400 mt-1">គាំទ្រវីដេអូសម្រាប់ Encode &amp; Preview</span>
             <input id="videoInput" type="file" accept="video/mp4,video/quicktime,video/*" class="hidden" />
           </label>
           <div id="fileMeta" class="mt-3 text-xs text-slate-300 space-y-1 hidden">
@@ -186,7 +100,7 @@
           <div>
             <label class="block text-xs text-slate-300 mb-1">Frame Rate Preset</label>
             <select id="fpsSelect" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white focus:border-cybercyan focus:outline-none">
-              <option value="60">60 FPS Smooth (TikTok Standard Smooth)</option>
+              <option value="60">60 FPS Smooth</option>
               <option value="120">120 FPS Ultra Smooth</option>
               <option value="original">រក្សា FPS ដើម (Original)</option>
             </select>
@@ -195,9 +109,9 @@
           <div>
             <label class="block text-xs text-slate-300 mb-1">Bitrate / គុណភាពបង្រួម</label>
             <select id="bitrateSelect" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white focus:border-cybercyan focus:outline-none">
-              <option value="12000000">12 Mbps (High Quality)</option>
-              <option value="8000000" selected>8 Mbps (Balanced TikTok)</option>
-              <option value="5000000">5 Mbps (Smaller File Size)</option>
+              <option value="12M">12 Mbps (High Quality)</option>
+              <option value="8M" selected>8 Mbps (Balanced TikTok)</option>
+              <option value="5M">5 Mbps (Smaller Size)</option>
             </select>
           </div>
 
@@ -217,11 +131,10 @@
         </div>
       </section>
 
-      <!-- Right: Preview & Output -->
       <section class="lg:col-span-7 glass-panel rounded-2xl p-5 space-y-4">
         <div class="flex items-center justify-between">
           <h2 class="text-base font-bold text-white">03. Preview វីដេអូ &amp; ទាញយក</h2>
-          <span id="isolationHint" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300"></span>
+          <span id="isolationBadge" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300"></span>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -248,14 +161,14 @@
     </div>
 
     <footer class="mt-8 text-center text-xs text-slate-400">
-      CyberFrame Studio — RndRonG 2027 • Built for smooth 60 / 120 FPS TikTok workflows
+      CyberFrame Studio — RndRonG 2027 • 60 / 120 FPS TikTok Video Workflow
     </footer>
   </div>
 
-  <script>
+  <script type="module">
     const modeBadge = document.getElementById("modeBadge");
-    const coiBanner = document.getElementById("coiBanner");
-    const isolationHint = document.getElementById("isolationHint");
+    const envBanner = document.getElementById("envBanner");
+    const isolationBadge = document.getElementById("isolationBadge");
     const videoInput = document.getElementById("videoInput");
     const fileMeta = document.getElementById("fileMeta");
     const metaName = document.getElementById("metaName");
@@ -272,44 +185,40 @@
     const resultStats = document.getElementById("resultStats");
     const downloadLink = document.getElementById("downloadLink");
 
+    const isRealWasmReady = Boolean(window.crossOriginIsolated && typeof SharedArrayBuffer !== "undefined");
+
+    if (isRealWasmReady) {
+      modeBadge.className = "px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-xs sm:text-sm font-semibold";
+      modeBadge.textContent = "Real FFmpeg.wasm Mode (COOP/COEP Active)";
+      envBanner.className = "glass-panel rounded-2xl p-4 mb-6 border-l-4 border-l-emerald-400 text-xs sm:text-sm text-emerald-100";
+      envBanner.textContent = "Server មាន COOP/COEP headers — ការចុច Export នឹងបម្លែងវីដេអូទៅជា .MP4 ពិតប្រាកដតាមរយៈ FFmpeg.wasm។";
+      isolationBadge.textContent = "crossOriginIsolated: true";
+      isolationBadge.className = "text-xs px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+    } else {
+      modeBadge.className = "px-4 py-2.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-semibold";
+      modeBadge.textContent = "Preview / Simulation Mode (No COOP/COEP)";
+      envBanner.className = "glass-panel rounded-2xl p-4 mb-6 border-l-4 border-l-amber-400 text-xs sm:text-sm text-amber-100";
+      envBanner.textContent = "Host បច្ចុប្បន្នមិនមាន COOP/COEP headers (ឧ. GitHub Pages) — កំពុងប្រើ Preview Mode។ ដើម្បី Encode MP4 ពិតប្រាកដ សូមដាក់លើ Cloudflare Pages ឬ Netlify ជាមួយ file _headers។";
+      isolationBadge.textContent = "crossOriginIsolated: false";
+      isolationBadge.className = "text-xs px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-200 border border-amber-500/30";
+    }
+
     let selectedFile = null;
     let sourceUrl = null;
     let outputUrl = null;
-
-    function updateIsolationUI() {
-      const isolated = Boolean(window.crossOriginIsolated && typeof SharedArrayBuffer !== "undefined");
-      const status = window.__COI_STATUS__ || "checking";
-
-      if (isolated) {
-        modeBadge.className = "px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-xs sm:text-sm font-semibold";
-        modeBadge.textContent = "Full WASM Ready (SharedArrayBuffer Active)";
-        coiBanner.className = "glass-panel rounded-2xl p-4 mb-6 border-l-4 border-l-emerald-400 text-xs sm:text-sm text-emerald-100";
-        coiBanner.textContent = "COOP/COEP Isolation បានបើកដោយជោគជ័យ — SharedArrayBuffer  sẵn sàngសម្រាប់ FFmpeg.wasm។";
-        isolationHint.textContent = "crossOriginIsolated: true";
-        isolationHint.className = "text-xs px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
-      } else {
-        modeBadge.className = "px-4 py-2.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-medium";
-        modeBadge.textContent = "Simulation / Preview Mode (No COOP/COEP)";
-        isolationHint.textContent = "crossOriginIsolated: false";
-        isolationHint.className = "text-xs px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-200 border border-amber-500/30";
-
-        if (status === "reloading") {
-          coiBanner.textContent = "COI Service Worker កំពុង Reload ទំព័រដើម្បីបើក SharedArrayBuffer...";
-        } else if (status === "blocked") {
-          coiBanner.textContent = "Service Worker ត្រូវបានរារាំង (ឧ. Private/Incognito mode ឬ Browser policy) — កំពុងប្រើ Preview/Simulation Mode ជំនួស។";
-        } else {
-          coiBanner.textContent = "កំពុងដំណើរការក្នុង Preview/Simulation Mode ដោយសារ Browser មិនទាន់មាន crossOriginIsolated headers (ត្រូវការ HTTPS ឬ localhost ដើម្បីចុះឈ្មោះ COI Service Worker)។";
-        }
-      }
-    }
-
-    updateIsolationUI();
+    let ffmpegInstance = null;
 
     function formatBytes(bytes) {
       if (!bytes) return "0 B";
       const sizes = ["B", "KB", "MB", "GB"];
       const i = Math.floor(Math.log(bytes) / Math.log(1024));
       return (bytes / Math.pow(1024, i)).toFixed(2) + " " + sizes[i];
+    }
+
+    function setProgress(pct, msg) {
+      progressBar.style.width = pct + "%";
+      progressPercent.textContent = pct + "%";
+      if (msg) statusText.textContent = msg;
     }
 
     videoInput.addEventListener("change", (e) => {
@@ -331,38 +240,108 @@
       };
 
       processBtn.disabled = false;
-      statusText.textContent = "ត្រៀមរួចរាល់សម្រាប់បំប្លែង";
-      progressBar.style.width = "0%";
-      progressPercent.textContent = "0%";
+      setProgress(0, "ត្រៀមរួចរាល់សម្រាប់ Export");
+      resultStats.textContent = "មិនទាន់មានឯកសារ Export";
+      downloadLink.classList.add("pointer-events-none", "opacity-40");
     });
+
+    async function ensureFfmpeg() {
+      if (ffmpegInstance) return ffmpegInstance;
+      setProgress(10, "កំពុងទាញយក FFmpeg.wasm...");
+      const { FFmpeg } = await import("https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js");
+      const { fetchFile, toBlobURL } = await import("https://unpkg.com/@ffmpeg/util@0.12.1/dist/esm/index.js");
+
+      const ffmpeg = new FFmpeg();
+      ffmpeg.on("progress", ({ progress }) => {
+        const pct = Math.min(96, Math.max(15, Math.round(15 + progress * 80)));
+        setProgress(pct, `កំពុង Encode វីដេអូ (${pct}%)...`);
+      });
+
+      const baseURL = "https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm";
+      await ffmpeg.load({
+        coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, "text/javascript"),
+        wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, "application/wasm"),
+        workerURL: await toBlobURL(`${baseURL}/ffmpeg-core.worker.js`, "text/javascript")
+      });
+
+      ffmpegInstance = { ffmpeg, fetchFile };
+      return ffmpegInstance;
+    }
 
     processBtn.addEventListener("click", async () => {
       if (!selectedFile) return;
 
       processBtn.disabled = true;
-      statusText.textContent = "កំពុងដំណើរការបំប្លែង & បង្រួម...";
       downloadLink.classList.add("pointer-events-none", "opacity-40");
 
-      const steps = [15, 38, 66, 88, 100];
-      for (const pct of steps) {
-        await new Promise((r) => setTimeout(r, 260));
-        progressBar.style.width = pct + "%";
-        progressPercent.textContent = pct + "%";
+      try {
+        const baseName = selectedFile.name.replace(/\.[^/.]+$/, "");
+        const targetFps = fpsSelect.value;
+        const targetBitrate = bitrateSelect.value;
+
+        if (!isRealWasmReady) {
+          for (const pct of [20, 45, 72, 90, 100]) {
+            await new Promise((r) => setTimeout(r, 240));
+            setProgress(pct, "កំពុងដំណើរការ Preview / Simulation...");
+          }
+
+          if (outputUrl) URL.revokeObjectURL(outputUrl);
+          outputUrl = URL.createObjectURL(selectedFile);
+          outputVideo.src = outputUrl;
+          downloadLink.href = outputUrl;
+          downloadLink.download = `${baseName}-RndRonG-2027-${targetFps}fps-preview.mp4`;
+          downloadLink.classList.remove("pointer-events-none", "opacity-40");
+
+          setProgress(100, "បញ្ចប់ Preview Mode");
+          resultStats.textContent = `Preview Mode • ${targetFps} FPS • ${targetBitrate} • ដើម: ${formatBytes(selectedFile.size)}`;
+          return;
+        }
+
+        const { ffmpeg, fetchFile } = await ensureFfmpeg();
+        const inExt = (selectedFile.name.split(".").pop() || "mp4").toLowerCase();
+        const inputName = `input.${inExt}`;
+        const outputName = "output.mp4";
+
+        setProgress(15, "កំពុងផ្ទុកវីដេអូចូល FFmpeg...");
+        await ffmpeg.writeFile(inputName, await fetchFile(selectedFile));
+
+        const args = ["-i", inputName];
+        if (targetFps !== "original") {
+          args.push("-r", targetFps);
+        }
+        args.push(
+          "-c:v", "libx264",
+          "-preset", "veryfast",
+          "-b:v", targetBitrate,
+          "-pix_fmt", "yuv420p",
+          "-c:a", "aac",
+          "-b:a", "192k",
+          "-movflags", "+faststart",
+          outputName
+        );
+
+        await ffmpeg.exec(args);
+        setProgress(98, "កំពុងរៀបចំឯកសារ .MP4...");
+
+        const data = await ffmpeg.readFile(outputName);
+        const outBlob = new Blob([data.buffer], { type: "video/mp4" });
+
+        if (outputUrl) URL.revokeObjectURL(outputUrl);
+        outputUrl = URL.createObjectURL(outBlob);
+        outputVideo.src = outputUrl;
+
+        downloadLink.href = outputUrl;
+        downloadLink.download = `${baseName}-RndRonG-2027-${targetFps}fps.mp4`;
+        downloadLink.classList.remove("pointer-events-none", "opacity-40");
+
+        setProgress(100, "Encode MP4 រួចរាល់!");
+        resultStats.textContent = `MP4 ពិត • ${targetFps} FPS • ${targetBitrate} • ទំហំថ្មី: ${formatBytes(outBlob.size)} (ដើម: ${formatBytes(selectedFile.size)})`;
+      } catch (err) {
+        setProgress(0, "បរាជ័យក្នុងការ Encode");
+        resultStats.textContent = "មានបញ្ហា: " + (err && err.message ? err.message : String(err));
+      } finally {
+        processBtn.disabled = false;
       }
-
-      if (outputUrl) URL.revokeObjectURL(outputUrl);
-      outputUrl = URL.createObjectURL(selectedFile);
-      outputVideo.src = outputUrl;
-
-      const baseName = selectedFile.name.replace(/\.[^/.]+$/, "");
-      downloadLink.href = outputUrl;
-      downloadLink.download = `${baseName}-RndRonG-2027-${fpsSelect.value}fps.mp4`;
-      downloadLink.classList.remove("pointer-events-none", "opacity-40");
-
-      const bitrateMbps = (Number(bitrateSelect.value) / 1000000).toFixed(0);
-      statusText.textContent = "បញ្ចប់ការរៀបចំ Preview";
-      resultStats.textContent = `Preset: ${fpsSelect.value} FPS • ${bitrateMbps} Mbps • ដើម: ${formatBytes(selectedFile.size)}`;
-      processBtn.disabled = false;
     });
   </script>
 </body>
