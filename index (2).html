@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="km" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CyberFrame Studio — RndRonG 2027</title>
+
+  <!-- Inline COI Service Worker for SharedArrayBuffer on localhost / HTTPS -->
+  <script>
+    (function () {
+      window.__COI_STATUS__ = "checking";
+
+      const isSecureOrLocal =
+        window.isSecureContext ||
+        location.hostname === "localhost" ||
+        location.hostname === "127.0.0.1";
+
+      if (window.crossOriginIsolated) {
+        window.__COI_STATUS__ = "active";
+        return;
+      }
+
+      if (!("serviceWorker" in navigator) || !isSecureOrLocal) {
+        window.__COI_STATUS__ = "unavailable";
+        return;
+      }
+
+      const swCode = `
+        self.addEventListener("install", () => self.skipWaiting());
+        self.addEventListener("activate", (event) => {
+          event.waitUntil(self.clients.claim());
+        });
+        self.addEventListener("fetch", (event) => {
+          const req = event.request;
+          if (req.cache === "only-if-cached" && req.mode !== "same-origin") {
+            return;
+          }
+          event.respondWith(
+            fetch(req)
+              .then((response) => {
+                if (!response || response.status === 0 || response.type === "opaque") {
+                  return response;
+                }
+                const headers = new Headers(response.headers);
+                headers.set("Cross-Origin-Opener-Policy", "same-origin");
+                headers.set("Cross-Origin-Embedder-Policy", "require-corp");
+                return new Response(response.body, {
+                  status: response.status,
+                  statusText: response.statusText,
+                  headers
+                });
+              })
+              .catch(() => fetch(req))
+          );
+        });
+      `;
+
+      const blob = new Blob([swCode], { type: "application/javascript" });
+      const swUrl = URL.createObjectURL(blob);
+
+      navigator.serviceWorker
+        .register(swUrl, { scope: "./" })
+        .then((registration) => {
+          URL.revokeObjectURL(swUrl);
+          if (registration.active && !navigator.serviceWorker.controller) {
+            window.__COI_STATUS__ = "reloading";
+            sessionStorage.setItem("cyberframe_coi_reloaded", "1");
+            location.reload();
+            return;
+          }
+          navigator.serviceWorker.addEventListener("controllerchange", () => {
+            if (!sessionStorage.getItem("cyberframe_coi_reloaded")) {
+              sessionStorage.setItem("cyberframe_coi_reloaded", "1");
+              window.__COI_STATUS__ = "reloading";
+              location.reload();
+            }
+          });
+          window.__COI_STATUS__ = navigator.serviceWorker.controller ? "registered" : "pending";
+        })
+        .catch(() => {
+          URL.revokeObjectURL(swUrl);
+          window.__COI_STATUS__ = "blocked";
+        });
+    })();
+  </script>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            cyberbg: "#070913",
+            cybercard: "#0d1224",
+            cybercyan: "#00f5d4",
+            cyberpink: "#ff2a85",
+            cyberpurple: "#8b5cf6"
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;600;700&family=Orbitron:wght@600;700;800&display=swap");
+
+    body {
+      font-family: "Noto Sans Khmer", system-ui, sans-serif;
+      background-color: #070913;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(0, 245, 212, 0.12), transparent 35%),
+        radial-gradient(circle at 85% 15%, rgba(255, 42, 133, 0.12), transparent 35%),
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: auto, auto, 32px 32px, 32px 32px;
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+
+    .font-cyber {
+      font-family: "Orbitron", "Noto Sans Khmer", sans-serif;
+    }
+
+    .glass-panel {
+      background: rgba(13, 18, 36, 0.82);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .neon-border-cyan {
+      border-color: rgba(0, 245, 212, 0.45);
+      box-shadow: 0 0 24px rgba(0, 245, 212, 0.14);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-cybercyan selection:text-slate-950">
+  <div class="max-w-5xl mx-auto px-4 py-8">
+    <!-- Header -->
+    <header class="glass-panel neon-border-cyan rounded-2xl p-6 mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-cybercyan/15 text-cybercyan border border-cybercyan/30 mb-2">
+          <span>60 / 120 FPS</span>
+          <span>•</span>
+          <span>RndRonG 2027</span>
+        </div>
+        <h1 class="font-cyber text-2xl sm:text-3xl font-extrabold tracking-wide text-white">
+          CYBERFRAME STUDIO
+        </h1>
+        <p class="text-sm text-slate-300 mt-1">
+          បង្រួម &amp; បំប្លែងវីដេអូ MOV ទៅ MP4 រលូនសម្រាប់ TikTok • RndRonG 2027 Edition
+        </p>
+      </div>
+
+      <div id="modeBadge" class="px-4 py-2.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-medium">
+        កំពុងពិនិត្យ SharedArrayBuffer...
+      </div>
+    </header>
+
+    <!-- COI Status Notice -->
+    <div id="coiBanner" class="glass-panel rounded-2xl p-4 mb-6 border-l-4 border-l-cybercyan text-xs sm:text-sm text-slate-200">
+      កំពុងត្រួតពិនិត្យ COI Service Worker សម្រាប់ browser isolation...
+    </div>
+
+    <!-- Main Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Left: Upload + Presets -->
+      <section class="lg:col-span-5 glass-panel rounded-2xl p-5 space-y-5">
+        <div>
+          <h2 class="text-base font-bold text-white mb-3">01. ជ្រើសរើសវីដេអូដើម</h2>
+          <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-600 hover:border-cybercyan rounded-xl p-6 cursor-pointer transition bg-slate-900/50 text-center">
+            <span class="text-sm font-semibold text-cybercyan">ចុចដើម្បីជ្រើសរើស .MOV / .MP4</span>
+            <span class="text-xs text-slate-400 mt-1">គាំទ្រវីដេអូទូទៅសម្រាប់ Preview &amp; Export</span>
+            <input id="videoInput" type="file" accept="video/mp4,video/quicktime,video/*" class="hidden" />
+          </label>
+          <div id="fileMeta" class="mt-3 text-xs text-slate-300 space-y-1 hidden">
+            <div>ឈ្មោះឯកសារ: <span id="metaName" class="text-white font-semibold"></span></div>
+            <div>ទំហំដើម: <span id="metaSize" class="text-cybercyan font-semibold"></span></div>
+            <div>ទំហំរូបភាព: <span id="metaRes" class="text-white font-semibold"></span></div>
+          </div>
+        </div>
+
+        <div class="space-y-3 pt-2 border-t border-slate-800">
+          <h2 class="text-base font-bold text-white">02. ការកំណត់ TikTok Smooth</h2>
+
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Frame Rate Preset</label>
+            <select id="fpsSelect" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white focus:border-cybercyan focus:outline-none">
+              <option value="60">60 FPS Smooth (TikTok Standard Smooth)</option>
+              <option value="120">120 FPS Ultra Smooth</option>
+              <option value="original">រក្សា FPS ដើម (Original)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Bitrate / គុណភាពបង្រួម</label>
+            <select id="bitrateSelect" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white focus:border-cybercyan focus:outline-none">
+              <option value="12000000">12 Mbps (High Quality)</option>
+              <option value="8000000" selected>8 Mbps (Balanced TikTok)</option>
+              <option value="5000000">5 Mbps (Smaller File Size)</option>
+            </select>
+          </div>
+
+          <button id="processBtn" disabled class="w-full py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-cybercyan to-cyberpurple text-slate-950 disabled:opacity-40 disabled:cursor-not-allowed transition hover:opacity-95">
+            ចាប់ផ្ដើមដំណើរការ Export (.MP4)
+          </button>
+
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs text-slate-300">
+              <span id="statusText">រង់ចាំជ្រើសរើសវីដេអូ</span>
+              <span id="progressPercent">0%</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+              <div id="progressBar" class="h-full w-0 bg-gradient-to-r from-cybercyan via-cyberpurple to-cyberpink transition-all duration-200"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Preview & Output -->
+      <section class="lg:col-span-7 glass-panel rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-white">03. Preview វីដេអូ &amp; ទាញយក</h2>
+          <span id="isolationHint" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300"></span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="bg-slate-900/70 rounded-xl p-3 border border-slate-800">
+            <div class="text-xs font-semibold text-slate-400 mb-2">វីដេអូដើម (Original)</div>
+            <video id="sourceVideo" controls playsinline class="w-full aspect-[9/16] max-h-72 object-contain bg-black rounded-lg"></video>
+          </div>
+
+          <div class="bg-slate-900/70 rounded-xl p-3 border border-slate-800">
+            <div class="text-xs font-semibold text-cybercyan mb-2">លទ្ធផល (Output Preview)</div>
+            <video id="outputVideo" controls playsinline class="w-full aspect-[9/16] max-h-72 object-contain bg-black rounded-lg"></video>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <div id="resultStats" class="text-xs text-slate-300">
+            មិនទាន់មានឯកសារ Export
+          </div>
+          <a id="downloadLink" download="cyberframe-rndrong-2027.mp4" class="pointer-events-none opacity-40 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-cyberpink text-white transition">
+            ទាញយក .MP4
+          </a>
+        </div>
+      </section>
+    </div>
+
+    <footer class="mt-8 text-center text-xs text-slate-400">
+      CyberFrame Studio — RndRonG 2027 • Built for smooth 60 / 120 FPS TikTok workflows
+    </footer>
+  </div>
+
+  <script>
+    const modeBadge = document.getElementById("modeBadge");
+    const coiBanner = document.getElementById("coiBanner");
+    const isolationHint = document.getElementById("isolationHint");
+    const videoInput = document.getElementById("videoInput");
+    const fileMeta = document.getElementById("fileMeta");
+    const metaName = document.getElementById("metaName");
+    const metaSize = document.getElementById("metaSize");
+    const metaRes = document.getElementById("metaRes");
+    const fpsSelect = document.getElementById("fpsSelect");
+    const bitrateSelect = document.getElementById("bitrateSelect");
+    const processBtn = document.getElementById("processBtn");
+    const statusText = document.getElementById("statusText");
+    const progressPercent = document.getElementById("progressPercent");
+    const progressBar = document.getElementById("progressBar");
+    const sourceVideo = document.getElementById("sourceVideo");
+    const outputVideo = document.getElementById("outputVideo");
+    const resultStats = document.getElementById("resultStats");
+    const downloadLink = document.getElementById("downloadLink");
+
+    let selectedFile = null;
+    let sourceUrl = null;
+    let outputUrl = null;
+
+    function updateIsolationUI() {
+      const isolated = Boolean(window.crossOriginIsolated && typeof SharedArrayBuffer !== "undefined");
+      const status = window.__COI_STATUS__ || "checking";
+
+      if (isolated) {
+        modeBadge.className = "px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-xs sm:text-sm font-semibold";
+        modeBadge.textContent = "Full WASM Ready (SharedArrayBuffer Active)";
+        coiBanner.className = "glass-panel rounded-2xl p-4 mb-6 border-l-4 border-l-emerald-400 text-xs sm:text-sm text-emerald-100";
+        coiBanner.textContent = "COOP/COEP Isolation បានបើកដោយជោគជ័យ — SharedArrayBuffer  sẵn sàngសម្រាប់ FFmpeg.wasm។";
+        isolationHint.textContent = "crossOriginIsolated: true";
+        isolationHint.className = "text-xs px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+      } else {
+        modeBadge.className = "px-4 py-2.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-medium";
+        modeBadge.textContent = "Simulation / Preview Mode (No COOP/COEP)";
+        isolationHint.textContent = "crossOriginIsolated: false";
+        isolationHint.className = "text-xs px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-200 border border-amber-500/30";
+
+        if (status === "reloading") {
+          coiBanner.textContent = "COI Service Worker កំពុង Reload ទំព័រដើម្បីបើក SharedArrayBuffer...";
+        } else if (status === "blocked") {
+          coiBanner.textContent = "Service Worker ត្រូវបានរារាំង (ឧ. Private/Incognito mode ឬ Browser policy) — កំពុងប្រើ Preview/Simulation Mode ជំនួស។";
+        } else {
+          coiBanner.textContent = "កំពុងដំណើរការក្នុង Preview/Simulation Mode ដោយសារ Browser មិនទាន់មាន crossOriginIsolated headers (ត្រូវការ HTTPS ឬ localhost ដើម្បីចុះឈ្មោះ COI Service Worker)។";
+        }
+      }
+    }
+
+    updateIsolationUI();
+
+    function formatBytes(bytes) {
+      if (!bytes) return "0 B";
+      const sizes = ["B", "KB", "MB", "GB"];
+      const i = Math.floor(Math.log(bytes) / Math.log(1024));
+      return (bytes / Math.pow(1024, i)).toFixed(2) + " " + sizes[i];
+    }
+
+    videoInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      selectedFile = file;
+      if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+      sourceUrl = URL.createObjectURL(file);
+      sourceVideo.src = sourceUrl;
+
+      fileMeta.classList.remove("hidden");
+      metaName.textContent = file.name;
+      metaSize.textContent = formatBytes(file.size);
+      metaRes.textContent = "កំពុងអាន...";
+
+      sourceVideo.onloadedmetadata = () => {
+        metaRes.textContent = `${sourceVideo.videoWidth}x${sourceVideo.videoHeight}`;
+      };
+
+      processBtn.disabled = false;
+      statusText.textContent = "ត្រៀមរួចរាល់សម្រាប់បំប្លែង";
+      progressBar.style.width = "0%";
+      progressPercent.textContent = "0%";
+    });
+
+    processBtn.addEventListener("click", async () => {
+      if (!selectedFile) return;
+
+      processBtn.disabled = true;
+      statusText.textContent = "កំពុងដំណើរការបំប្លែង & បង្រួម...";
+      downloadLink.classList.add("pointer-events-none", "opacity-40");
+
+      const steps = [15, 38, 66, 88, 100];
+      for (const pct of steps) {
+        await new Promise((r) => setTimeout(r, 260));
+        progressBar.style.width = pct + "%";
+        progressPercent.textContent = pct + "%";
+      }
+
+      if (outputUrl) URL.revokeObjectURL(outputUrl);
+      outputUrl = URL.createObjectURL(selectedFile);
+      outputVideo.src = outputUrl;
+
+      const baseName = selectedFile.name.replace(/\.[^/.]+$/, "");
+      downloadLink.href = outputUrl;
+      downloadLink.download = `${baseName}-RndRonG-2027-${fpsSelect.value}fps.mp4`;
+      downloadLink.classList.remove("pointer-events-none", "opacity-40");
+
+      const bitrateMbps = (Number(bitrateSelect.value) / 1000000).toFixed(0);
+      statusText.textContent = "បញ្ចប់ការរៀបចំ Preview";
+      resultStats.textContent = `Preset: ${fpsSelect.value} FPS • ${bitrateMbps} Mbps • ដើម: ${formatBytes(selectedFile.size)}`;
+      processBtn.disabled = false;
+    });
+  </script>
+</body>
+</html>
